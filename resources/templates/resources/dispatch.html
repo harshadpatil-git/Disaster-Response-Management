@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Dispatch Resources - Relief-Care{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card p-4 shadow-sm">
+            <div class="card-body">
+                <h3 class="card-title text-center mb-4"><i class="bi bi-truck text-danger me-2"></i>Resource Dispatch Form</h3>
+                
+                <form method="post" class="needs-validation">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="id_inventory" class="form-label fw-bold">Select Stock Resource</label>
+                        {{ form.inventory }}
+                        <div class="form-text">Choose from your currently active stock list.</div>
+                        {% for error in form.inventory.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="id_incident" class="form-label fw-bold">Target Emergency Incident</label>
+                        {{ form.incident }}
+                        <div class="form-text">Choose the active disaster incident requiring these items.</div>
+                        {% for error in form.incident.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="id_quantity" class="form-label fw-bold">Units to Dispatch</label>
+                        {{ form.quantity }}
+                        {% for error in form.quantity.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="id_notes" class="form-label fw-bold">Dispatch Log Notes</label>
+                        {{ form.notes }}
+                        {% for error in form.notes.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="row mt-4">
+                        <div class="col">
+                            <a href="{% url 'resources:inventory' %}" class="btn btn-outline-secondary w-100 py-2">Back to Inventory</a>
+                        </div>
+                        <div class="col">
+                            <button type="submit" class="btn btn-danger w-100 py-2 fw-bold"><i class="bi bi-send-fill me-1"></i>Dispatch Aid</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

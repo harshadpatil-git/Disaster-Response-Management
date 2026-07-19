@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block title %}Register - Relief-Care{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-lg p-4">
+            <div class="card-body">
+                <h2 class="card-title text-center mb-4"><i class="bi bi-person-plus-fill text-danger me-2"></i>Create an Account</h2>
+                <form method="post" class="needs-validation" novalidate>
+                    {% csrf_token %}
+                    
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label for="{{ field.id_for_label }}" class="form-label fw-bold">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}
+                                <div class="form-text">{{ field.help_text }}</div>
+                            {% endif %}
+                            {% for error in field.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                    
+                    <button type="submit" class="btn btn-primary-custom w-100 mt-3 py-2 fw-bold">Register</button>
+                </form>
+                
+                <div class="text-center mt-3">
+                    <p class="mb-0 text-muted">Already have an account? <a href="{% url 'accounts:login' %}" class="text-danger fw-bold">Login Here</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

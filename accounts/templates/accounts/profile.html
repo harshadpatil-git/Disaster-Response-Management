@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+
+{% block title %}My Profile - Relief-Care{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-5 mb-4">
+        <div class="card p-4 h-100">
+            <h3 class="card-title mb-4"><i class="bi bi-person-gear text-danger me-2"></i>Profile Settings</h3>
+            <form method="post">
+                {% csrf_token %}
+                
+                <h5 class="border-bottom pb-2 mb-3 text-muted">Account Information</h5>
+                {% for field in u_form %}
+                    <div class="mb-3">
+                        <label for="{{ field.id_for_label }}" class="form-label fw-bold">{{ field.label }}</label>
+                        {{ field }}
+                        {% for error in field.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+                
+                <h5 class="border-bottom pb-2 mb-3 text-muted mt-4">Rescue Preference</h5>
+                <div class="mb-3">
+                    <label for="id_phone" class="form-label fw-bold">Phone Number</label>
+                    {{ p_form.phone }}
+                    {% for error in p_form.phone.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                
+                <div class="mb-3">
+                    <label for="id_alert_radius_km" class="form-label fw-bold">Alert Radius (km)</label>
+                    {{ p_form.alert_radius_km }}
+                    {% for error in p_form.alert_radius_km.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                
+                <div class="mb-3 form-check form-switch mt-3">
+                    {{ p_form.sms_opt_in }}
+                    <label class="form-check-label fw-bold" for="id_sms_opt_in">Opt in to SMS / Weather Alerts</label>
+                </div>
+                
+                {{ p_form.home_latitude }}
+                {{ p_form.home_longitude }}
+                
+                <button type="submit" class="btn btn-primary-custom w-100 mt-4 py-2 fw-bold">Update Profile</button>
+            </form>
+        </div>
+    </div>
+    
+    <div class="col-md-7 mb-4">
+        <div class="card p-4 h-100">
+            <h3 class="card-title mb-2"><i class="bi bi-geo-fill text-danger me-2"></i>Home Location</h3>
+            <p class="text-muted">Click on the map to set or update your home location coordinates. This allows Relief-Care to automatically match nearby volunteer incidents or push weather alerts.</p>
+            <div id="profile-map" class="map-container mb-3" style="min-height: 400px;"></div>
+            <div class="row text-center bg-light py-2 rounded">
+                <div class="col">
+                    <small class="text-muted">Latitude:</small>
+                    <div id="display-lat" class="fw-bold">-</div>
+                </div>
+                <div class="col border-start">
+                    <small class="text-muted">Longitude:</small>
+                    <div id="display-lng" class="fw-bold">-</div>
+                </div>
+                <div class="col-auto border-start d-flex align-items-center">
+                    <button id="btn-gps" class="btn btn-outline-secondary btn-sm"><i class="bi bi-crosshair me-1"></i>Get GPS</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Default position: Mumbai (or current profile lat/lng if saved)
+        let savedLat = parseFloat(document.getElementById('id_home_latitude').value);
+        let savedLng = parseFloat(document.getElementById('id_home_longitude').value);
+        
+        let initialLat = isNaN(savedLat) ? 19.0760 : savedLat;
+        let initialLng = isNaN(savedLng) ? 72.8777 : savedLng;
+        let initialZoom = isNaN(savedLat) ? 10 : 14;
+        
+        const map = initMap('profile-map', { lat: initialLat, lng: initialLng, zoom: initialZoom });
+        
+        let homeMarker = null;
+        if (!isNaN(savedLat) && !isNaN(savedLng)) {
+            homeMarker = L.marker([savedLat, savedLng]).addTo(map);
+            document.getElementById('display-lat').innerText = savedLat.toFixed(6);
+            document.getElementById('display-lng').innerText = savedLng.toFixed(6);
+        }
+        
+        const setLocation = enableLocationPicker(map, 'id_home_latitude', 'id_home_longitude', null, homeMarker);
+        
+        // Listen to picker marker drag or click to update text indicators
+        map.on('click', function(e) {
+            document.getElementById('display-lat').innerText = e.latlng.lat.toFixed(6);
+            document.getElementById('display-lng').innerText = e.latlng.lng.toFixed(6);
+        });
+        
+        // GPS button
+        document.getElementById('btn-gps').addEventListener('click', async function(e) {
+            e.preventDefault();
+            this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Locating...';
+            try {
+                const loc = await getUserLocation();
+                setLocation(loc.lat, loc.lng);
+                document.getElementById('display-lat').innerText = loc.lat.toFixed(6);
+                document.getElementById('display-lng').innerText = loc.lng.toFixed(6);
+                showToast("Location updated from GPS!", "success");
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to retrieve GPS location: " + err.message, "danger");
+            } finally {
+                this.innerHTML = '<i class="bi bi-crosshair me-1"></i>Get GPS';
+            }
+        });
+    });
+</script>
+{% endblock %}

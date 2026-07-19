@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}Active Volunteers Map - Relief-Care{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Left Column: Map -->
+    <div class="col-md-8 mb-4">
+        <div class="card p-3 h-100">
+            <h3 class="fw-bold mb-3"><i class="bi bi-map-fill text-success me-2"></i>Active Rescuers Map</h3>
+            <div id="volunteers-tracking-map" class="map-container" style="height: 60vh;"></div>
+        </div>
+    </div>
+    
+    <!-- Right Column: List -->
+    <div class="col-md-4 mb-4">
+        <div class="card p-4 h-100">
+            <h3 class="fw-bold mb-3"><i class="bi bi-people-fill text-success me-2"></i>Volunteers Grid</h3>
+            <div class="overflow-y-auto" style="max-height: 55vh;">
+                <ul class="list-group list-group-flush">
+                    {% for vol in volunteers %}
+                    <li class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong>{{ vol.user.get_full_name|default:vol.user.username }}</strong>
+                            {% if vol.is_available %}
+                                <span class="badge bg-success">Available</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Unavailable</span>
+                            {% endif %}
+                        </div>
+                        <small class="text-muted d-block mb-1">Org: {{ vol.organization|default:"Independent" }}</small>
+                        <small class="text-muted d-block mb-2">Phone: {{ vol.user.profile.phone }}</small>
+                        <div>
+                            {% for skill in vol.skills %}
+                            <span class="badge bg-secondary me-1" style="font-size: 0.75rem;">{{ skill }}</span>
+                            {% endfor %}
+                        </div>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item text-center text-muted px-0">No active volunteers tracked on the system.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const volunteersList = {{ volunteers_json|safe }};
+        
+        const map = initMap('volunteers-tracking-map', { lat: 19.0760, lng: 72.8777, zoom: 11 });
+        const markers = [];
+        
+        volunteersList.forEach(vol => {
+            if (vol.lat && vol.lng) {
+                const markerColor = vol.is_available ? '#198754' : '#6c757d';
+                
+                const marker = L.circleMarker([vol.lat, vol.lng], {
+                    radius: 10,
+                    fillColor: markerColor,
+                    color: '#ffffff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                }).addTo(map);
+                
+                const popup = `
+                    <div class="p-1">
+                        <h6 class="fw-bold mb-1">${vol.name}</h6>
+                        <small class="text-muted d-block mb-1">Role: ${vol.role}</small>
+                        <small class="text-muted d-block mb-2">Phone: ${vol.phone}</small>
+                        <div class="mb-2">
+                            ${vol.skills.map(s => `<span class="badge bg-secondary me-1">${s}</span>`).join('')}
+                        </div>
+                        <span class="badge ${vol.is_available ? 'bg-success' : 'bg-secondary'}">${vol.is_available ? 'Available' : 'Offline'}</span>
+                    </div>
+                `;
+                
+                marker.bindPopup(popup);
+                markers.push(marker);
+            }
+        });
+        
+        if (markers.length > 0) {
+            fitMapToMarkers(map, markers);
+        }
+    });
+</script>
+{% endblock %}

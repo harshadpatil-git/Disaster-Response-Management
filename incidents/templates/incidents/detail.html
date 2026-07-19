@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Incident #{{ incident.id }} Detail - Relief-Care{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Left Column: Details & Photo -->
+    <div class="col-md-7 mb-4">
+        <div class="card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="badge {% if incident.priority_level == 'high' %}badge-priority-high{% elif incident.priority_level == 'medium' %}badge-priority-medium{% else %}badge-priority-low{% endif %} fs-6">
+                    Priority Score: {{ incident.priority_score }}
+                </span>
+                <span class="badge badge-status-{{ incident.status }} fs-6">{{ incident.get_status_display }}</span>
+            </div>
+            
+            <h2 class="fw-bold mb-3">
+                {% if incident.category == 'flood' %}<i class="bi bi-tsunami me-2 text-primary"></i>
+                {% elif incident.category == 'fire' %}<i class="bi bi-fire me-2 text-danger"></i>
+                {% elif incident.category == 'earthquake' %}<i class="bi bi-globe2 me-2 text-warning"></i>
+                {% elif incident.category == 'medical' %}<i class="bi bi-hospital me-2 text-danger"></i>
+                {% elif incident.category == 'building_collapse' %}<i class="bi bi-houses-fill me-2 text-secondary"></i>
+                {% elif incident.category == 'cyclone' %}<i class="bi bi-wind me-2 text-info"></i>
+                {% else %}<i class="bi bi-exclamation-triangle-fill me-2 text-warning"></i>{% endif %}
+                {{ incident.get_category_display }} Incident
+            </h2>
+            
+            <p class="text-muted small mb-4">
+                <strong>Reported By:</strong> {{ incident.reported_by.username }} | 
+                <strong>Date:</strong> {{ incident.created_at|date:"M d, Y h:i A" }}
+            </p>
+            
+            <h5 class="fw-bold">Description</h5>
+            <p class="bg-light p-3 rounded mb-4">{{ incident.description }}</p>
+            
+            <div class="row mb-4">
+                <div class="col border-end text-center">
+                    <small class="text-muted d-block">People Affected</small>
+                    <span class="fs-4 fw-bold text-danger">{{ incident.people_affected }}</span>
+                </div>
+                <div class="col text-center">
+                    <small class="text-muted d-block">Location Landmark</small>
+                    <span class="fw-bold text-dark">{{ incident.address|default:"Not specified" }}</span>
+                </div>
+            </div>
+            
+            {% if incident.photo %}
+            <div class="mb-4 text-center">
+                <h5 class="fw-bold text-start mb-2">Uploaded Proof Image</h5>
+                <img src="{{ incident.photo.url }}" class="img-fluid rounded shadow-sm" style="max-height: 400px; object-fit: contain;" alt="Incident Photo">
+            </div>
+            {% endif %}
+            
+            <!-- Chatbot access for reporter -->
+            {% if is_reporter and incident.status != 'resolved' %}
+            <div class="alert alert-info d-flex align-items-center" role="alert">
+                <i class="bi bi-chat-dots-fill fs-3 me-3"></i>
+                <div>
+                    <strong>Need immediate emergency guidance?</strong> Use our AI Rescue Plan Generator chatbot to get customized checklist instruction mapped dynamically to landmarks.
+                    <a href="{% url 'rescue_ai:chatbot' incident.pk %}" class="btn btn-primary-custom btn-sm ms-2 mt-2 mt-md-0 fw-bold">Open Rescue Chatbot</a>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- NGO inventory dispatch details (if any) -->
+            {% if incident.resource_dispatches.exists %}
+            <div class="mt-4">
+                <h5 class="fw-bold"><i class="bi bi-box-seam me-2 text-success"></i>Dispatched Resources</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Quantity</th>
+                                <th>NGO Handler</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for disp in incident.resource_dispatches.all %}
+                            <tr>
+                                <td>{{ disp.inventory.get_resource_type_display }}</td>
+                                <td><strong>{{ disp.quantity_dispatched }}</strong></td>
+                                <td>{{ disp.inventory.ngo.username }}</td>
+                                <td>{{ disp.dispatched_at|date:"M d, H:i" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Right Column: Map, Status Updates & Timeline -->
+    <div class="col-md-5 mb-4">
+        <!-- Leaflet Location Map -->
+        <div class="card p-4 mb-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Incident Location Mapping</h5>
+            <div id="detail-map" class="map-container" style="min-height: 250px;"></div>
+            <div class="mt-2 text-center">
+                <small class="text-muted">Coords: ({{ incident.latitude|stringformat:".4f" }}, {{ incident.longitude|stringformat:".4f" }})</small>
+            </div>
+        </div>
+        
+        <!-- Status Form for Assigned Volunteers or Admin -->
+        {% if is_admin or is_assigned %}
+        <div class="card p-4 mb-4 bg-light">
+            <h5 class="fw-bold mb-3"><i class="bi bi-pencil-square text-primary me-2"></i>Update Incident Status</h5>
+            <form action="{% url 'incidents:update_status' incident.pk %}" method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="id_status" class="form-label fw-bold">Set Current Status</label>
+                    {{ status_form.status }}
+                </div>
+                <div class="mb-3">
+                    <label for="id_notes" class="form-label fw-bold">Update Activity / Notes</label>
+                    {{ status_form.notes }}
+                </div>
+                <button type="submit" class="btn btn-primary-custom w-100 fw-bold">Update Status Log</button>
+            </form>
+        </div>
+        {% endif %}
+        
+        <!-- Assigned Volunteers -->
+        <div class="card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-people-fill text-success me-2"></i>Coordinating Volunteers</h5>
+                {% if is_admin %}
+                <a href="{% url 'volunteers:assign' incident.pk %}" class="btn btn-outline-danger btn-sm fw-bold"><i class="bi bi-person-plus me-1"></i>Assign</a>
+                {% endif %}
+            </div>
+            
+            <ul class="list-group list-group-flush">
+                {% for vol in incident.assigned_volunteers.all %}
+                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                    <div>
+                        <strong>{{ vol.get_full_name|default:vol.username }}</strong>
+                        <small class="text-muted d-block">Phone: {{ vol.profile.phone }}</small>
+                    </div>
+                    <span class="badge bg-success">Assigned</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-center text-muted px-0 py-3">No volunteers assigned to this emergency yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+        
+        <!-- Timeline Audit Log -->
+        <div class="card p-4">
+            <h5 class="fw-bold mb-4"><i class="bi bi-activity text-warning me-2"></i>Incident Log Timeline</h5>
+            <div class="timeline-container">
+                {% for log in timeline %}
+                <div class="timeline-item">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-dark">{{ log.action }}</span>
+                        <span class="timeline-item-date">{{ log.timestamp|date:"M d, H:i" }}</span>
+                    </div>
+                    <small class="text-muted d-block mt-1">Actor: {{ log.actor.username|default:"System" }}</small>
+                    <p class="mb-0 text-muted small mt-1 bg-light p-2 rounded">{{ log.details|default:"No description provided" }}</p>
+                </div>
+                {% empty %}
+                <div class="text-center text-muted py-3">No activity logs recorded.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const lat = {{ incident.latitude }};
+        const lng = {{ incident.longitude }};
+        const level = "{{ incident.priority_level }}";
+        const cat = "{{ incident.get_category_display }}";
+        
+        const map = initMap('detail-map', { lat: lat, lng: lng, zoom: 14 });
+        
+        // Add Marker
+        createPriorityMarker(map, lat, lng, level, `<strong>${cat}</strong><br>${level.toUpperCase()} Priority`);
+    });
+</script>
+{% endblock %}

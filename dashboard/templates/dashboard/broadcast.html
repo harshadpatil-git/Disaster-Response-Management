@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+
+{% block title %}Broadcast Severe Warning - Relief-Care{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Form Column -->
+    <div class="col-md-5 mb-4">
+        <div class="card p-4 h-100">
+            <h3 class="fw-bold mb-3 text-danger"><i class="bi bi-broadcast text-danger me-2"></i>Send Broadcast Alert</h3>
+            <p class="text-muted small">Broadcasting severe warning alerts dispatches system notifications to all citizens registered within the specified map coordinates radius.</p>
+            
+            <form method="post" class="needs-validation">
+                {% csrf_token %}
+                
+                <div class="mb-3">
+                    <label for="id_radius_km" class="form-label fw-bold">Broadcast Radius (km)</label>
+                    {{ form.radius_km }}
+                    {% for error in form.radius_km.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                
+                <div class="mb-3">
+                    <label for="id_message" class="form-label fw-bold">Broadcast Message Alert</label>
+                    {{ form.message }}
+                    {% for error in form.message.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                
+                {{ form.center_latitude }}
+                {{ form.center_longitude }}
+                
+                <div class="row mt-4">
+                    <div class="col">
+                        <a href="{% url 'dashboard:control_room' %}" class="btn btn-outline-secondary w-100 py-2">Back</a>
+                    </div>
+                    <div class="col">
+                        <button type="submit" class="btn btn-danger w-100 py-2 fw-bold"><i class="bi bi-send-fill me-1"></i>Broadcast Warning</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Map Picker Column -->
+    <div class="col-md-7 mb-4">
+        <div class="card p-4 h-100">
+            <h3 class="fw-bold mb-2"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Select Alert Center Coordinates</h3>
+            <p class="text-muted">Click anywhere on the map to define the epicenter center point of your severe weather or evacuation warning broadcast zone.</p>
+            
+            <div id="broadcast-map" class="map-container mb-3" style="min-height: 400px;"></div>
+            
+            <div class="row text-center bg-light py-2 rounded">
+                <div class="col">
+                    <small class="text-muted">Epicenter Lat:</small>
+                    <div id="display-lat" class="fw-bold">-</div>
+                </div>
+                <div class="col border-start">
+                    <small class="text-muted">Epicenter Lng:</small>
+                    <div id="display-lng" class="fw-bold">-</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const defaultLat = 19.0760;
+        const defaultLng = 72.8777;
+        
+        const map = initMap('broadcast-map', { lat: defaultLat, lng: defaultLng, zoom: 11 });
+        
+        let centerMarker = null;
+        let radiusCircle = null;
+        
+        const latInput = document.getElementById('id_center_latitude');
+        const lngInput = document.getElementById('id_center_longitude');
+        const radiusInput = document.getElementById('id_radius_km');
+        
+        function updateAlertZone(lat, lng) {
+            const radKm = parseFloat(radiusInput.value) || 10.0;
+            const radMeters = radKm * 1000.0;
+            
+            // Lat Lng Inputs
+            latInput.value = lat.toFixed(6);
+            lngInput.value = lng.toFixed(6);
+            
+            document.getElementById('display-lat').innerText = lat.toFixed(4);
+            document.getElementById('display-lng').innerText = lng.toFixed(4);
+            
+            // Map plotting
+            if (centerMarker) {
+                centerMarker.setLatLng([lat, lng]);
+            } else {
+                centerMarker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                centerMarker.on('dragend', function() {
+                    const pos = centerMarker.getLatLng();
+                    updateAlertZone(pos.lat, pos.lng);
+                });
+            }
+            
+            if (radiusCircle) {
+                radiusCircle.setLatLng([lat, lng]);
+                radiusCircle.setRadius(radMeters);
+            } else {
+                radiusCircle = L.circle([lat, lng], {
+                    radius: radMeters,
+                    color: '#dc3545',
+                    fillColor: '#dc3545',
+                    fillOpacity: 0.15
+                }).addTo(map);
+            }
+        }
+        
+        map.on('click', function(e) {
+            updateAlertZone(e.latlng.lat, e.latlng.lng);
+        });
+        
+        radiusInput.addEventListener('input', function() {
+            const lat = parseFloat(latInput.value);
+            const lng = parseFloat(lngInput.value);
+            if (!isNaN(lat) && !isNaN(lng)) {
+                updateAlertZone(lat, lng);
+            }
+        });
+        
+        // Prevent submit if empty center
+        document.querySelector("form").addEventListener("submit", function(e) {
+            if (!latInput.value || !lngInput.value) {
+                e.preventDefault();
+                showToast("Please select the epicenter zone center point on the map first!", "warning");
+            }
+        });
+    });
+</script>
+{% endblock %}

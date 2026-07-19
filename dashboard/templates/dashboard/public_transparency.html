@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block title %}Transparency Dashboard - Relief-Care{% endblock %}
+
+{% block main_class %}{% endblock %}
+
+{% block content %}
+<div class="bg-dark text-white py-5 text-center mb-5">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-3"><i class="bi bi-shield-shaded text-danger me-2"></i>Relief-Care Public Transparency Log</h1>
+        <p class="lead">Anonymized, real-time aggregate operations statistics for community trust and performance tracking.</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row g-4 mb-5 text-center">
+        <!-- Card 1 -->
+        <div class="col-sm-6 col-md-3">
+            <div class="card border shadow-sm p-4 h-100">
+                <div class="text-success mb-2"><i class="bi bi-check-circle-fill fs-1"></i></div>
+                <h6 class="text-uppercase text-muted small fw-bold">Incidents Resolved</h6>
+                <h2 class="fw-bold mb-0 text-success">{{ total_resolved }}</h2>
+            </div>
+        </div>
+        
+        <!-- Card 2 -->
+        <div class="col-sm-6 col-md-3">
+            <div class="card border shadow-sm p-4 h-100">
+                <div class="text-primary mb-2"><i class="bi bi-speedometer2 fs-1"></i></div>
+                <h6 class="text-uppercase text-muted small fw-bold">Avg Response Time</h6>
+                <h2 class="fw-bold mb-0 text-primary">{{ avg_response_hours }} hrs</h2>
+            </div>
+        </div>
+        
+        <!-- Card 3 -->
+        <div class="col-sm-6 col-md-3">
+            <div class="card border shadow-sm p-4 h-100">
+                <div class="text-danger mb-2"><i class="bi bi-people-fill fs-1"></i></div>
+                <h6 class="text-uppercase text-muted small fw-bold">Active Volunteers</h6>
+                <h2 class="fw-bold mb-0 text-danger">{{ total_volunteers }}</h2>
+            </div>
+        </div>
+        
+        <!-- Card 4 -->
+        <div class="col-sm-6 col-md-3">
+            <div class="card border shadow-sm p-4 h-100">
+                <div class="text-warning mb-2"><i class="bi bi-box-seam-fill fs-1"></i></div>
+                <h6 class="text-uppercase text-muted small fw-bold">Rations Dispatched</h6>
+                <h2 class="fw-bold mb-0 text-warning">{{ total_dispatched }}</h2>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <!-- Distribution chart -->
+        <div class="col-md-7 mx-auto">
+            <div class="card p-4 shadow-sm">
+                <h4 class="fw-bold mb-4 text-center">Incidents Category Distribution</h4>
+                <div style="height: 350px; position: relative;">
+                    <canvas id="public-cat-chart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="alert alert-light border mt-5 text-center text-muted" role="alert">
+        <i class="bi bi-info-circle me-1"></i>Note: Transparency metrics are computed directly from the live database logs. Specific citizen identities, contact phone details, and exact locations remain fully protected for security reasons.
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const catData = JSON.parse('{{ category_json|safe }}');
+        
+        const labels = Object.keys(catData).map(k => k.toUpperCase());
+        const values = Object.values(catData);
+        
+        new Chart(document.getElementById('public-cat-chart'), {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Emergency Reports Count',
+                    data: values,
+                    backgroundColor: ['#dc3545', '#0d6efd', '#ffc107', '#198754', '#20c997', '#0dcaf0', '#6c757d'],
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

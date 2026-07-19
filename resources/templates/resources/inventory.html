@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}NGO Inventory Management - Relief-Care{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Left Column: Current Stock -->
+    <div class="col-md-8 mb-4">
+        <div class="card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="fw-bold mb-0"><i class="bi bi-box-seam-fill text-success me-2"></i>Resource Inventory</h3>
+                <div>
+                    <a href="{% url 'resources:dispatch' %}" class="btn btn-danger btn-sm fw-bold"><i class="bi bi-send-fill me-1"></i>Dispatch Aid</a>
+                    <a href="{% url 'resources:history' %}" class="btn btn-outline-secondary btn-sm fw-bold"><i class="bi bi-clock-history me-1"></i>History Log</a>
+                </div>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Resource Type</th>
+                            <th>Quantity In-Stock</th>
+                            <th>Threshold Trigger</th>
+                            <th>Alert Flags</th>
+                            <th class="text-end" style="width: 220px;">Adjust Count</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in inventories %}
+                        <tr class="{% if item.is_low_stock %}table-danger{% endif %}">
+                            <td>
+                                <strong>{{ item.get_resource_type_display }}</strong>
+                            </td>
+                            <td>
+                                <span class="fs-5 fw-bold {% if item.is_low_stock %}text-danger{% else %}text-dark{% endif %}">{{ item.quantity }}</span> units
+                            </td>
+                            <td>{{ item.low_stock_threshold }} units</td>
+                            <td>
+                                {% if item.is_low_stock %}
+                                    <span class="badge bg-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i>LOW STOCK</span>
+                                {% else %}
+                                    <span class="badge bg-success"><i class="bi bi-check-circle-fill me-1"></i>Healthy</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <form action="{% url 'resources:update_stock' item.pk %}" method="post" class="d-flex align-items-center justify-content-end">
+                                    {% csrf_token %}
+                                    <input type="number" name="quantity" class="form-control form-control-sm me-1" style="width: 80px;" value="{{ item.quantity }}" min="0" required>
+                                    <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">Your inventory database is currently empty! Use the sidebar form to populate items.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Right Column: Add Stock Form -->
+    <div class="col-md-4 mb-4">
+        <div class="card p-4">
+            <h4 class="fw-bold mb-3"><i class="bi bi-plus-circle-fill text-success me-2"></i>Add Resource Item</h4>
+            <p class="text-muted small">Update your inventory levels. If the resource type already exists, the new quantity will be added to the current stock count.</p>
+            
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="id_resource_type" class="form-label fw-bold">Resource Type</label>
+                    {{ form.resource_type }}
+                    {% for error in form.resource_type.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                
+                <div class="mb-3">
+                    <label for="id_quantity" class="form-label fw-bold">Initial Quantity</label>
+                    {{ form.quantity }}
+                    {% for error in form.quantity.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                
+                <div class="mb-3">
+                    <label for="id_low_stock_threshold" class="form-label fw-bold">Low Stock Warning Limit</label>
+                    {{ form.low_stock_threshold }}
+                    {% for error in form.low_stock_threshold.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                
+                <button type="submit" class="btn btn-success w-100 fw-bold py-2"><i class="bi bi-plus-lg me-1"></i>Add Stock Item</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

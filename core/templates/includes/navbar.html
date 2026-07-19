@@ -1,0 +1,96 @@
+{% load static %}
+<nav class="navbar navbar-expand-lg navbar-dark navbar-custom">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center" href="{% url 'core:home' %}">
+            <i class="bi bi-shield-plus me-2 text-danger fs-3"></i>
+            <span>Relief-Care</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'core:home' %}">Home</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'incidents:live_map' %}">Live Map</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'safety_guide:list' %}">Safety Guide</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'dashboard:public' %}">Transparency Dashboard</a>
+                </li>
+                
+                {% if user.is_authenticated %}
+                    {% if user.profile.role == 'citizen' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'incidents:my_incidents' %}">My Incidents</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'incidents:report' %}">Report Incident</a>
+                        </li>
+                    {% elif user.profile.role == 'volunteer' or user.profile.role == 'ngo_admin' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'volunteers:dashboard' %}">Volunteer Dashboard</a>
+                        </li>
+                        {% if user.profile.role == 'ngo_admin' %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'resources:inventory' %}">Inventory</a>
+                            </li>
+                        {% endif %}
+                    {% elif user.profile.role == 'control_room_admin' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'dashboard:control_room' %}">Control Room</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'dashboard:analytics' %}">Analytics</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:user_list' %}">User Management</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'volunteers:list' %}">Volunteers Map</a>
+                        </li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'weather:map' %}">Weather Map</a>
+                    </li>
+                {% endif %}
+            </ul>
+            
+            <div class="d-flex align-items-center">
+                {% if user.is_authenticated %}
+                    <!-- Notification Bell -->
+                    <a href="{% url 'notifications:list' %}" class="position-relative me-3 text-white">
+                        <i class="bi bi-bell-fill fs-4"></i>
+                        <span id="notification-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger {% if unread_notification_count == 0 %}d-none{% endif %}">
+                            {{ unread_notification_count }}
+                        </span>
+                    </a>
+                    
+                    <!-- User Profile Dropdown -->
+                    <div class="dropdown">
+                        <button class="btn btn-outline-light dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-person-circle me-1"></i> {{ user.username }}
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                            <li><a class="dropdown-menu-item dropdown-item" href="{% url 'accounts:profile' %}">Profile Setting</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form action="{% url 'accounts:logout' %}" method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item">Logout</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                {% else %}
+                    <a href="{% url 'accounts:login' %}" class="btn btn-outline-light me-2">Login</a>
+                    <a href="{% url 'accounts:register' %}" class="btn btn-primary-custom">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</nav>

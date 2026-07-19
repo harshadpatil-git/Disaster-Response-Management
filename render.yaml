@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: relief-care
+    env: python
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn relief_care.wsgi:application"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.5
+      - key: USE_MYSQL
+        value: "False"
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: "relief-care.onrender.com,localhost,127.0.0.1"

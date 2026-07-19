@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block title %}Live Incidents Map - Relief-Care{% endblock %}
+
+{% block content %}
+<div class="card p-3 mb-0" style="min-height: 85vh;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="fw-bold mb-0"><i class="bi bi-map-fill text-danger me-2"></i>Live Incident Coordination Map</h3>
+        <div class="d-flex align-items-center">
+            <span class="spinner-grow spinner-grow-sm text-danger me-2" role="status"></span>
+            <span class="text-muted small">Auto-refreshing every 10 seconds</span>
+        </div>
+    </div>
+    
+    <!-- Legend -->
+    <div class="row g-2 mb-3 bg-light p-2 rounded text-center small border">
+        <div class="col d-flex align-items-center justify-content-center">
+            <span class="d-inline-block rounded-circle me-2" style="width: 15px; height: 15px; background-color: #dc3545;"></span>
+            <strong>High Priority (>=70)</strong>
+        </div>
+        <div class="col d-flex align-items-center justify-content-center border-start">
+            <span class="d-inline-block rounded-circle me-2" style="width: 15px; height: 15px; background-color: #ffc107;"></span>
+            <strong>Medium Priority (40-69)</strong>
+        </div>
+        <div class="col d-flex align-items-center justify-content-center border-start">
+            <span class="d-inline-block rounded-circle me-2" style="width: 15px; height: 15px; background-color: #198754;"></span>
+            <strong>Low Priority (<40)</strong>
+        </div>
+    </div>
+    
+    <!-- Map Container -->
+    <div id="live-coordination-map" class="map-container flex-grow-1" style="height: 60vh;"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Center on India general location (Mumbai)
+        const map = initMap('live-coordination-map', { lat: 19.0760, lng: 72.8777, zoom: 11 });
+        
+        let markerGroup = L.layerGroup().addTo(map);
+        let firstLoad = true;
+        
+        async function refreshMapMarkers() {
+            try {
+                const geojson = await fetchAPI('/incidents/api/geojson/');
+                
+                // Clear old layer markers
+                markerGroup.clearLayers();
+                
+                const markersList = [];
+                
+                if (geojson && geojson.features) {
+                    geojson.features.forEach(feature => {
+                        const coords = feature.geometry.coordinates;
+                        const props = feature.properties;
+                        
+                        const popupContent = `
+                            <div class="p-1">
+                                <h6 class="fw-bold mb-1">${props.category}</h6>
+                                <p class="text-muted small mb-2">${props.description}</p>
+                                <div class="mb-2">
+                                    <span class="badge badge-status-${props.status_raw} me-1">${props.status}</span>
+                                    <span class="badge bg-dark">Affected: ${props.people_affected}</span>
+                                </div>
+                                <div class="text-muted small mb-2">Reported: ${props.created_at}</div>
+                                <a href="${props.detail_url}" class="btn btn-primary-custom btn-sm w-100 fw-bold py-1 text-white">View Details</a>
+                            </div>
+                        `;
+                        
+                        const marker = createPriorityMarker(
+                            map,
+                            coords[1], // Latitude
+                            coords[0], // Longitude
+                            props.priority_level,
+                            popupContent
+                        );
+                        
+                        // Add marker to layer group instead of directly to map
+                        markerGroup.addLayer(marker);
+                        markersList.push(marker);
+                    });
+                }
+                
+                // Zoom to markers on initial load
+                if (firstLoad && markersList.length > 0) {
+                    fitMapToMarkers(map, markersList);
+                    firstLoad = false;
+                }
+            } catch (err) {
+                console.error("Error refreshing live map: ", err);
+            }
+        }
+        
+        // Execute initially and set periodic fetch
+        refreshMapMarkers();
+        setInterval(refreshMapMarkers, 10000);
+    });
+</script>
+{% endblock %}

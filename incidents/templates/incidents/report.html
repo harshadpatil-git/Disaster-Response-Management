@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block title %}Report Emergency - Relief-Care{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-5 mb-4">
+        <div class="card p-4 h-100">
+            <h2 class="card-title mb-4"><i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Report Incident</h2>
+            <form method="post" enctype="multipart/form-data" class="needs-validation">
+                {% csrf_token %}
+                
+                <div class="mb-3">
+                    <label for="id_category" class="form-label fw-bold">Emergency Category</label>
+                    {{ form.category }}
+                    {% for error in form.category.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                
+                <div class="mb-3">
+                    <label for="id_description" class="form-label fw-bold">Detailed Description</label>
+                    {{ form.description }}
+                    {% for error in form.description.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                
+                <div class="mb-3">
+                    <label for="id_people_affected" class="form-label fw-bold">Number of People Affected</label>
+                    {{ form.people_affected }}
+                    {% for error in form.people_affected.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                
+                <div class="mb-3">
+                    <label for="id_address" class="form-label fw-bold">Location Address / Landmark</label>
+                    {{ form.address }}
+                    {% for error in form.address.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                
+                <div class="mb-3">
+                    <label for="id_photo" class="form-label fw-bold">Upload Incident Photo (Optional)</label>
+                    {{ form.photo }}
+                    {% for error in form.photo.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                
+                {{ form.latitude }}
+                {{ form.longitude }}
+                
+                <button type="submit" id="btn-submit" class="btn btn-danger w-100 py-2 fw-bold mt-3"><i class="bi bi-send-fill me-2"></i>Submit Emergency Report</button>
+            </form>
+        </div>
+    </div>
+    
+    <div class="col-md-7 mb-4">
+        <div class="card p-4 h-100">
+            <h3 class="card-title mb-2"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Select Incident Location</h3>
+            <p class="text-muted">Click on the map at the exact position of the incident, or use the browser geolocation helper button to auto-detect your current position.</p>
+            <div id="report-map" class="map-container mb-3" style="min-height: 400px;"></div>
+            
+            <div class="row align-items-center bg-light py-2 rounded">
+                <div class="col text-center">
+                    <small class="text-muted">Latitude:</small>
+                    <div id="display-lat" class="fw-bold">-</div>
+                </div>
+                <div class="col text-center border-start">
+                    <small class="text-muted">Longitude:</small>
+                    <div id="display-lng" class="fw-bold">-</div>
+                </div>
+                <div class="col-auto border-start d-flex align-items-center">
+                    <button id="btn-gps" class="btn btn-outline-secondary btn-sm"><i class="bi bi-crosshair me-1"></i>Detect GPS</button>
+                </div>
+            </div>
+            
+            <div class="alert alert-warning mt-3 mb-0" role="alert">
+                <i class="bi bi-exclamation-circle-fill me-2"></i><strong>Important:</strong> Please ensure coordinates are filled before submitting. You cannot submit an incident report without mapping the coordinates.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const defaultLat = 19.0760;
+        const defaultLng = 72.8777;
+        
+        const map = initMap('report-map', { lat: defaultLat, lng: defaultLng, zoom: 11 });
+        
+        let reportMarker = null;
+        const setLocation = enableLocationPicker(map, 'id_latitude', 'id_longitude', 'id_address', reportMarker);
+        
+        map.on('click', function(e) {
+            document.getElementById('display-lat').innerText = e.latlng.lat.toFixed(6);
+            document.getElementById('display-lng').innerText = e.latlng.lng.toFixed(6);
+        });
+        
+        document.getElementById('btn-gps').addEventListener('click', async function(e) {
+            e.preventDefault();
+            this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Locating...';
+            try {
+                const loc = await getUserLocation();
+                setLocation(loc.lat, loc.lng);
+                document.getElementById('display-lat').innerText = loc.lat.toFixed(6);
+                document.getElementById('display-lng').innerText = loc.lng.toFixed(6);
+                showToast("Incident location updated to GPS!", "success");
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to retrieve GPS location: " + err.message, "danger");
+            } finally {
+                this.innerHTML = '<i class="bi bi-crosshair me-1"></i>Detect GPS';
+            }
+        });
+        
+        // Prevent submission if coords empty
+        document.querySelector("form").addEventListener("submit", function(e) {
+            const lat = document.getElementById("id_latitude").value;
+            const lng = document.getElementById("id_longitude").value;
+            if (!lat || !lng) {
+                e.preventDefault();
+                showToast("Please pick a location on the map first!", "warning");
+            }
+        });
+    });
+</script>
+{% endblock %}

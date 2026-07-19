@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}Assign Volunteer - Relief-Care{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Left Column: Incident summary -->
+    <div class="col-md-5 mb-4">
+        <div class="card p-4 h-100">
+            <h3 class="fw-bold mb-3 text-danger"><i class="bi bi-exclamation-octagon-fill me-2"></i>Incident Summary</h3>
+            <div class="bg-light p-3 rounded mb-3">
+                <h5 class="fw-bold">{{ incident.get_category_display }}</h5>
+                <p class="mb-0 text-muted">{{ incident.description }}</p>
+            </div>
+            
+            <table class="table table-sm">
+                <tbody>
+                    <tr>
+                        <td><strong>Reported By:</strong></td>
+                        <td>{{ incident.reported_by.username }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>People Affected:</strong></td>
+                        <td><span class="text-danger fw-bold">{{ incident.people_affected }}</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Address:</strong></td>
+                        <td>{{ incident.address|default:"Not specified" }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Reported:</strong></td>
+                        <td>{{ incident.created_at|date:"M d, H:i" }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Priority Score:</strong></td>
+                        <td><span class="badge bg-danger">{{ incident.priority_score }}</span></td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <div id="assign-map" class="map-container mt-3" style="min-height: 250px;"></div>
+        </div>
+    </div>
+    
+    <!-- Right Column: Suggestions & Form -->
+    <div class="col-md-7 mb-4">
+        <!-- Suggested Nearest Volunteers -->
+        <div class="card p-4 mb-4">
+            <h3 class="fw-bold mb-3 text-success"><i class="bi bi-compass me-2"></i>Nearest Matches (Haversine suggestions)</h3>
+            <p class="text-muted">Below are the top 5 nearest available volunteers possessing matching skills (e.g., medical, rescue, firefighting) for this disaster category.</p>
+            
+            <div class="table-responsive">
+                <table class="table table-striped align-middle">
+                    <thead>
+                        <tr>
+                            <th>Volunteer</th>
+                            <th>Skills</th>
+                            <th>Distance</th>
+                            <th>Phone</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in suggestions %}
+                        <tr>
+                            <td>
+                                <strong>{{ item.volunteer.user.get_full_name|default:item.volunteer.user.username }}</strong>
+                                <small class="text-muted d-block">{{ item.volunteer.organization }}</small>
+                            </td>
+                            <td>
+                                {% for s in item.volunteer.skills %}
+                                <span class="badge bg-secondary me-1">{{ s }}</span>
+                                {% endfor %}
+                            </td>
+                            <td><span class="badge bg-success fs-6">{{ item.distance_km }} km</span></td>
+                            <td>{{ item.volunteer.user.profile.phone }}</td>
+                            <td>
+                                <button type="button" class="btn btn-outline-danger btn-sm select-suggested-btn" data-id="{{ item.volunteer.user.id }}">Select</button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-3 text-muted">No nearest available volunteers found with matching skills.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Assignment Form -->
+        <div class="card p-4">
+            <h3 class="fw-bold mb-3"><i class="bi bi-person-plus-fill me-2"></i>Select & Assign Rescuer</h3>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="id_volunteer" class="form-label fw-bold">Select Volunteer</label>
+                    {{ form.volunteer }}
+                    {% for error in form.volunteer.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                
+                <div class="mb-3">
+                    <label for="id_notes" class="form-label fw-bold">Assignment Instructions / Notes</label>
+                    {{ form.notes }}
+                    {% for error in form.notes.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                
+                <button type="submit" class="btn btn-danger w-100 py-2 fw-bold">Dispatch Assigned Volunteer</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const incLat = {{ incident.latitude }};
+        const incLng = {{ incident.longitude }};
+        
+        const map = initMap('assign-map', { lat: incLat, lng: incLng, zoom: 12 });
+        createPriorityMarker(map, incLat, incLng, "{{ incident.priority_level }}", "Incident Location");
+        
+        // Connect Suggestion button clicks to populate form selection input
+        const selectButtons = document.querySelectorAll('.select-suggested-btn');
+        const volunteerSelect = document.getElementById('id_volunteer');
+        
+        selectButtons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const volId = this.getAttribute('data-id');
+                if (volunteerSelect) {
+                    volunteerSelect.value = volId;
+                    showToast("Volunteer selected in dispatch form!", "info");
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

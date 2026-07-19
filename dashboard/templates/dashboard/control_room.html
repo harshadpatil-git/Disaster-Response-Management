@@ -1,0 +1,234 @@
+{% extends 'base.html' %}
+
+{% block title %}Control Room Admin Dashboard - Relief-Care{% endblock %}
+
+{% block main_class %}container-fluid py-4{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <!-- Stat 1 -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card stat-card-danger shadow-sm">
+            <h6 class="text-uppercase mb-1 fw-bold">Active Incidents</h6>
+            <h2 class="fw-bold mb-0" id="stat-active">{{ active_incidents_count }}</h2>
+            <div class="stat-card-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+        </div>
+    </div>
+    <!-- Stat 2 -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card stat-card-warning shadow-sm">
+            <h6 class="text-uppercase mb-1 fw-bold">Pending Reports</h6>
+            <h2 class="fw-bold mb-0" id="stat-pending">{{ pending_count }}</h2>
+            <div class="stat-card-icon"><i class="bi bi-hourglass-split"></i></div>
+        </div>
+    </div>
+    <!-- Stat 3 -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card stat-card-success shadow-sm">
+            <h6 class="text-uppercase mb-1 fw-bold">Online Volunteers</h6>
+            <h2 class="fw-bold mb-0" id="stat-volunteers">{{ volunteers_count }}</h2>
+            <div class="stat-card-icon"><i class="bi bi-person-check-fill"></i></div>
+        </div>
+    </div>
+    <!-- Stat 4 -->
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card stat-card-primary shadow-sm">
+            <h6 class="text-uppercase mb-1 fw-bold">Coordination Center</h6>
+            <h2 class="fw-bold mb-0">Active</h2>
+            <div class="stat-card-icon"><i class="bi bi-shield-plus"></i></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Center Column Map -->
+    <div class="col-lg-8">
+        <div class="card p-3 mb-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-geo-fill text-danger me-2"></i>Live Resource Mapping Map</h5>
+            <div id="control-live-map" class="map-container" style="height: 55vh;"></div>
+            
+            <div class="row g-2 mt-2 bg-light p-2 rounded text-center small border">
+                <div class="col"><span class="d-inline-block rounded-circle me-1" style="width: 12px; height: 12px; background-color: #dc3545;"></span> Incident (High)</div>
+                <div class="col"><span class="d-inline-block rounded-circle me-1" style="width: 12px; height: 12px; background-color: #ffc107;"></span> Incident (Med)</div>
+                <div class="col"><span class="d-inline-block rounded-circle me-1" style="width: 12px; height: 12px; background-color: #198754;"></span> Incident (Low)</div>
+                <div class="col"><span class="d-inline-block rounded-circle me-1" style="width: 12px; height: 12px; background-color: #0d6efd;"></span> Volunteer</div>
+            </div>
+        </div>
+        
+        <!-- Table Column -->
+        <div class="card p-4 mb-0">
+            <h5 class="fw-bold mb-3"><i class="bi bi-clock-history text-dark me-2"></i>Recent Incident Reports</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Category</th>
+                            <th>Priority Score</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="incidents-table-body">
+                        {% for inc in recent_incidents %}
+                        <tr>
+                            <td>#{{ inc.pk }}</td>
+                            <td><strong>{{ inc.get_category_display }}</strong></td>
+                            <td>
+                                <span class="badge {% if inc.priority_level == 'high' %}badge-priority-high{% elif inc.priority_level == 'medium' %}badge-priority-medium{% else %}badge-priority-low{% endif %}">
+                                    {{ inc.priority_score }}
+                                </span>
+                            </td>
+                            <td><span class="badge badge-status-{{ inc.status }}">{{ inc.get_status_display }}</span></td>
+                            <td>{{ inc.created_at|date:"H:i" }}</td>
+                            <td class="text-end">
+                                <a href="{% url 'incidents:detail' inc.pk %}" class="btn btn-outline-dark btn-sm fw-bold">Manage</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-3 text-muted">No incidents registered.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Sidebar Column -->
+    <div class="col-lg-4">
+        <div class="card p-4 mb-4">
+            <h5 class="fw-bold mb-4"><i class="bi bi-sliders text-danger me-2"></i>Quick dispatch Controls</h5>
+            
+            <div class="d-grid gap-2">
+                <a href="{% url 'dashboard:broadcast' %}" class="btn btn-danger py-2 fw-bold"><i class="bi bi-broadcast me-2"></i>Send Broadcast Alert</a>
+                <a href="{% url 'resources:dispatch' %}" class="btn btn-primary-custom py-2 fw-bold"><i class="bi bi-box-seam me-2"></i>NGO Stock Dispatch</a>
+                <a href="{% url 'dashboard:export_csv' %}" class="btn btn-outline-secondary py-2 fw-bold"><i class="bi bi-download me-2"></i>Export Incidents (CSV)</a>
+                <a href="{% url 'dashboard:analytics' %}" class="btn btn-outline-dark py-2 fw-bold"><i class="bi bi-graph-up-arrow me-2"></i>Open Chart Analytics</a>
+            </div>
+        </div>
+        
+        <div class="card p-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-info-circle-fill text-muted me-2"></i>Control Room Information</h5>
+            <p class="text-muted small">This is the coordination module for Relief-Care operations. Ensure you verify NGO accounts in User Management before dispatching resources.</p>
+            <hr>
+            <div class="small">
+                <strong>Platform Status:</strong> <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Running normal</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Init Map Centered in Mumbai
+        const map = initMap('control-live-map', { lat: 19.0760, lng: 72.8777, zoom: 11 });
+        
+        let markerGroup = L.layerGroup().addTo(map);
+        
+        async function fetchMapData() {
+            try {
+                const data = await fetchAPI('/dashboard/api/map/');
+                markerGroup.clearLayers();
+                
+                // 1. Plot Incidents
+                if (data.incidents && data.incidents.features) {
+                    data.incidents.features.forEach(f => {
+                        const coords = f.geometry.coordinates;
+                        const props = f.properties;
+                        
+                        const popup = `
+                            <div>
+                                <h6 class="fw-bold mb-1">${props.category} Incident</h6>
+                                <p class="small text-muted mb-2">Priority Score: ${props.priority_score}</p>
+                                <span class="badge badge-status-${props.status_raw} mb-2">${props.status}</span>
+                                <a href="${props.detail_url}" class="btn btn-danger btn-sm w-100 fw-bold text-white py-1">Manage</a>
+                            </div>
+                        `;
+                        
+                        const marker = createPriorityMarker(map, coords[1], coords[0], props.priority_level, popup);
+                        markerGroup.addLayer(marker);
+                    });
+                }
+                
+                // 2. Plot Volunteers
+                if (data.volunteers && data.volunteers.features) {
+                    data.volunteers.features.forEach(f => {
+                        const coords = f.geometry.coordinates;
+                        const props = f.properties;
+                        
+                        const popup = `
+                            <div>
+                                <h6 class="fw-bold mb-1">${props.name} (Volunteer)</h6>
+                                <p class="small text-muted mb-2">Phone: ${props.phone}</p>
+                                <span class="badge ${props.is_available ? 'bg-success' : 'bg-secondary'}">${props.is_available ? 'Available' : 'Offline'}</span>
+                            </div>
+                        `;
+                        
+                        // Blue marker for active volunteers
+                        const marker = L.circleMarker([coords[1], coords[0]], {
+                            radius: 8,
+                            fillColor: '#0d6efd',
+                            color: '#ffffff',
+                            weight: 2,
+                            opacity: 1,
+                            fillOpacity: 0.8
+                        });
+                        
+                        marker.bindPopup(popup);
+                        markerGroup.addLayer(marker);
+                    });
+                }
+            } catch(err) {
+                console.error("Error drawing live maps: ", err);
+            }
+        }
+        
+        // Execute Map Plotting
+        fetchMapData();
+        
+        // Polling dashboard counts every 8 seconds
+        startPolling('/dashboard/api/stats/', function(data) {
+            if (data) {
+                document.getElementById('stat-active').innerText = data.pending + data.assigned;
+                document.getElementById('stat-pending').innerText = data.pending;
+                document.getElementById('stat-volunteers').innerText = data.volunteers;
+                
+                // Update table contents
+                const tbody = document.getElementById('incidents-table-body');
+                if (tbody && data.recent_incidents) {
+                    tbody.innerHTML = '';
+                    data.recent_incidents.forEach(inc => {
+                        const tr = document.createElement('tr');
+                        
+                        const badgeColor = {
+                            'high': 'badge-priority-high',
+                            'medium': 'badge-priority-medium',
+                            'low': 'badge-priority-low'
+                        }[inc.priority] || 'bg-secondary';
+                        
+                        tr.innerHTML = `
+                            <td>#${inc.id}</td>
+                            <td><strong>${inc.category}</strong></td>
+                            <td><span class="badge ${badgeColor}">${inc.priority}</span></td>
+                            <td><span class="badge badge-status-${inc.status}">${inc.status_display}</span></td>
+                            <td>${inc.created_at}</td>
+                            <td class="text-end">
+                                <a href="/incidents/${inc.id}/" class="btn btn-outline-dark btn-sm fw-bold">Manage</a>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+            }
+        }, 8000);
+        
+        // Refresh Map markers every 10 seconds
+        setInterval(fetchMapData, 10000);
+    });
+</script>
+{% endblock %}

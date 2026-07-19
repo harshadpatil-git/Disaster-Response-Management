@@ -1,0 +1,233 @@
+:root {
+    --primary-color: #1a1a2e;
+    --secondary-color: #16213e;
+    --accent-color: #e94560;
+    --teal-color: #0f3460;
+    --light-bg: #f4f6f9;
+    --white: #ffffff;
+    --text-dark: #333333;
+    --text-muted: #6c757d;
+    --success-color: #198754;
+    --warning-color: #ffc107;
+    --danger-color: #dc3545;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--light-bg);
+    color: var(--text-dark);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+main {
+    flex: 1;
+}
+
+/* Navbar Styling */
+.navbar-custom {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.navbar-custom .navbar-brand {
+    color: var(--white);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.navbar-custom .nav-link {
+    color: rgba(255, 255, 255, 0.8) !important;
+    font-weight: 500;
+    transition: color 0.3s ease;
+}
+
+.navbar-custom .nav-link:hover,
+.navbar-custom .nav-link.active {
+    color: var(--accent-color) !important;
+}
+
+/* Hero Section */
+.hero-section {
+    background: linear-gradient(rgba(26, 26, 46, 0.85), rgba(22, 33, 62, 0.85)), url('https://plus.unsplash.com/premium_photo-1661393289804-4968bebce6b6?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D') no-repeat center center/cover;
+    color: var(--white);
+    height: 100vh;
+    padding: 200px 0;
+    border-radius: 0 0 20px 20px;
+    margin-bottom: 100px;
+}
+
+
+/* Cards & Badges */
+
+.container py-5{
+    padding: 200px 0px 200px;
+}
+.card {
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    background-color: var(--white);
+    margin-bottom: 20px;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.10);
+}
+
+.stat-card {
+    color: var(--white);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card-primary { background: linear-gradient(135deg, #1e3c72, #2a5298); }
+.stat-card-warning { background: linear-gradient(135deg, #f39c12, #f1c40f); color: var(--text-dark); }
+.stat-card-danger { background: linear-gradient(135deg, #d31027, #ea384d); }
+.stat-card-success { background: linear-gradient(135deg, #11998e, #38ef7d); }
+
+.stat-card-icon {
+    position: absolute;
+    right: 15px;
+    bottom: 10px;
+    font-size: 4rem;
+    opacity: 0.2;
+}
+
+.badge-priority-high {
+    background-color: var(--danger-color);
+    color: var(--white);
+}
+
+.badge-priority-medium {
+    background-color: var(--warning-color);
+    color: #212529;
+}
+
+.badge-priority-low {
+    background-color: var(--success-color);
+    color: var(--white);
+}
+
+.badge-status-pending { background-color: #6c757d; }
+.badge-status-assigned { background-color: #0d6efd; }
+.badge-status-en_route { background-color: #fd7e14; }
+.badge-status-on_site { background-color: #20c997; }
+.badge-status-resolved { background-color: #198754; }
+
+/* Map */
+.map-container {
+    height: 500px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    border: 2px solid var(--white);
+}
+
+/* Timeline */
+.timeline-container {
+    position: relative;
+    padding-left: 30px;
+    border-left: 2px solid #dee2e6;
+    margin-left: 15px;
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 25px;
+}
+
+.timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -39px;
+    top: 5px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background-color: var(--accent-color);
+    border: 3px solid var(--white);
+    box-shadow: 0 0 0 2px var(--accent-color);
+}
+
+.timeline-item-date {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+/* Chatbot UI */
+.chat-container {
+    height: 400px;
+    overflow-y: auto;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 15px;
+    background-color: #f8f9fa;
+}
+
+.chat-message {
+    margin-bottom: 15px;
+    max-width: 80%;
+    padding: 10px 15px;
+    border-radius: 15px;
+}
+
+.chat-message-bot {
+    background-color: var(--white);
+    color: var(--text-dark);
+    align-self: flex-start;
+    border-bottom-left-radius: 2px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+
+.chat-message-user {
+    background-color: var(--teal-color);
+    color: var(--white);
+    align-self: flex-end;
+    border-bottom-right-radius: 2px;
+    margin-left: auto;
+}
+
+/* Buttons */
+.btn-primary-custom {
+    background-color: var(--accent-color);
+    border-color: var(--accent-color);
+    color: var(--white);
+    transition: all 0.3s ease;
+}
+
+.btn-primary-custom:hover {
+    background-color: #c93b52;
+    border-color: #c93b52;
+    transform: translateY(-2px);
+}
+
+/* Footer */
+footer {
+    background-color: var(--primary-color);
+    color: rgba(255, 255, 255, 0.7);
+    padding: 20px 0;
+    text-align: center;
+    border-top: 3px solid var(--accent-color);
+}
+
+/* why management */
+.od_skil_area{
+    background: rgb(223, 10, 36);
+    padding: 200px 0px 200px;
+    margin-top: 100px;
+}
+b{
+    font-family: Montserrat, sans-serif;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 1.6;
+}
+.witr_bar_main {
+    margin: 10px 0px 30px;
+    color: #fff;
+}

@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block title %}Rescue AI Chatbot - Relief-Care{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm p-4" style="min-height: 80vh; display: flex; flex-direction: column;">
+            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-3">
+                <div>
+                    <h3 class="fw-bold mb-0 text-danger"><i class="bi bi-robot me-2"></i>AI Emergency Advisor</h3>
+                    <small class="text-muted">Incident #{{ incident.pk }} - Category: {{ incident.get_category_display }}</small>
+                </div>
+                <a href="{% url 'incidents:detail' incident.pk %}" class="btn btn-outline-secondary btn-sm fw-bold">Back to Incident</a>
+            </div>
+            
+            <!-- Chat Logs Panel -->
+            <div class="chat-container flex-grow-1 d-flex flex-column mb-3" id="chat-box">
+                <!-- Bot Greeting -->
+                <div class="chat-message chat-message-bot">
+                    <strong>Relief-Care Assistant:</strong>
+                    <p class="mb-0 mt-1 small">Hello! I am your real-time emergency responder assistant. Based on the reported incident coordinates ({{ incident.latitude|stringformat:".4f" }}, {{ incident.longitude|stringformat:".4f" }}) and the {{ incident.people_affected }} affected person(s), I can compile a customized emergency response guide with nearest shelters and hospitals.</p>
+                    <button class="btn btn-danger btn-sm mt-3 fw-bold" id="btn-generate-plan"><i class="bi bi-gear-wide-connected me-1"></i>Compile Rescue Plan</button>
+                </div>
+                
+                <!-- Loading Indicator -->
+                <div class="chat-message chat-message-bot d-none" id="bot-loading">
+                    <div class="d-flex align-items-center">
+                        <div class="spinner-border spinner-border-sm text-danger me-2" role="status"></div>
+                        <span class="small">Compiling landmark mapping, weather contexts, and supply dispatches...</span>
+                    </div>
+                </div>
+                
+                <!-- Display Past Log Entries -->
+                {% for plan in past_plans %}
+                <div class="chat-message chat-message-user">
+                    <small class="d-block mb-1">Request: {{ plan.generated_at|date:"M d, H:i" }}</small>
+                    <span class="small">Compile Rescue Plan</span>
+                </div>
+                <div class="chat-message chat-message-bot past-plan-markdown" data-raw="{{ plan.plan_text }}">
+                    <!-- Will be parsed to HTML by Javascript -->
+                </div>
+                {% endfor %}
+            </div>
+            
+            <div class="bg-light p-3 rounded">
+                <p class="mb-0 text-muted small"><i class="bi bi-info-circle me-1"></i>Disclaimer: AI plans compile static checklist templates mapped to local database landmarks coordinates. Always prioritize directions issued by local emergency authorities.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const chatBox = document.getElementById('chat-box');
+        const generateBtn = document.getElementById('btn-generate-plan');
+        const loadingMsg = document.getElementById('bot-loading');
+        
+        // Auto scroll to bottom
+        function scrollChat() {
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+        scrollChat();
+        
+        // Simple Markdown formatter function
+        function parseMarkdown(text) {
+            let html = text;
+            
+            // Headings (e.g. ### Title)
+            html = html.replace(/^### (.*$)/gim, '<h5 class="fw-bold mt-3 mb-2 text-danger">$1</h5>');
+            html = html.replace(/^## (.*$)/gim, '<h4 class="fw-bold mt-3 mb-2 text-danger">$1</h4>');
+            
+            // Bold (e.g. **text**)
+            html = html.replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>');
+            
+            // Bullet items
+            html = html.replace(/^\- (.*$)/gim, '<li class="ms-3">$1</li>');
+            
+            // Linebreaks
+            html = html.replace(/\n/gim, '<br>');
+            
+            return html;
+        }
+        
+        // Parse existing past plans
+        document.querySelectorAll('.past-plan-markdown').forEach(div => {
+            const raw = div.getAttribute('data-raw');
+            if (raw) {
+                div.innerHTML = parseMarkdown(raw);
+            }
+        });
+        
+        if (generateBtn) {
+            generateBtn.addEventListener('click', async function() {
+                // Disable button and show loader
+                generateBtn.disabled = true;
+                loadingMsg.classList.remove('d-none');
+                scrollChat();
+                
+                try {
+                    const res = await fetchAPI(`/rescue-ai/api/${ { { incident.pk } } }/generate/`, {
+                        method: 'POST',
+                        body: JSON.stringify({})
+                    });
+                    
+                    loadingMsg.classList.add('d-none');
+                    
+                    if (res && res.status === 'success') {
+                        // 1. Append User bubble
+                        const userDiv = document.createElement('div');
+                        userDiv.className = 'chat-message chat-message-user';
+                        userDiv.innerHTML = `<small class="d-block mb-1">Request: ${res.generated_at}</small><span class="small">Compile Rescue Plan</span>`;
+                        chatBox.appendChild(userDiv);
+                        
+                        // 2. Append Bot response bubble
+                        const botDiv = document.createElement('div');
+                        botDiv.className = 'chat-message chat-message-bot';
+                        botDiv.innerHTML = parseMarkdown(res.plan_text);
+                        chatBox.appendChild(botDiv);
+                        
+                        showToast("Personalized Rescue Plan Compiled!", "success");
+                    } else {
+                        showToast("Failed to compile plan.", "danger");
+                        generateBtn.disabled = false;
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showToast("Error processing chatbot generation: " + err.message, "danger");
+                    loadingMsg.classList.add('d-none');
+                    generateBtn.disabled = false;
+                } finally {
+                    scrollChat();
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

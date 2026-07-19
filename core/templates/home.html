@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Relief-Care - Disaster Management & Coordination{% endblock %}
+
+{% block main_class %}{% endblock %}
+
+{% block content %}
+<div class="hero-section text-center">
+    <div class="container">
+        <h1 class="display-3 fw-bold mb-3">Disaster Relief & Response</h1>
+        <p class="lead mb-4 fs-3">Help Us to Help the Affected Families</p>
+        <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+            <a href="{% url 'incidents:report' %}" class="btn btn-danger btn-lg px-4 me-sm-3"><i class="bi bi-exclamation-triangle-fill me-2"></i>Report Incident</a>
+            <a href="{% url 'incidents:live_map' %}" class="btn btn-outline-light btn-lg px-4"><i class="bi bi-map-fill me-2"></i>Live Incident Map</a>
+        </div>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row text-center mb-5">
+        <div class="col">
+            <h2 class="fw-bold">What We Do</h2>
+            <p class="text-muted">Relief-Care bridges citizens in distress, active volunteers, NGOs, and control rooms to coordinate fast and organized rescue efforts.</p>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <!-- Feature 1 -->
+        <div class="col-md-3">
+            <div class="card h-100 border-0 shadow-sm p-4 text-center">
+                <div class="text-danger mb-3">
+                    <i class="bi bi-geo-alt-fill fs-1"></i>
+                </div>
+                <h4 class="card-title fw-bold">Live Tracking</h4>
+                <p class="card-text text-muted">Real-time incident reporting with browser location extraction and visual mapping on OpenStreetMap.</p>
+            </div>
+        </div>
+        <!-- Feature 2 -->
+        <div class="col-md-3">
+            <div class="card h-100 border-0 shadow-sm p-4 text-center">
+                <div class="text-primary mb-3">
+                    <i class="bi bi-cpu-fill fs-1"></i>
+                </div>
+                <h4 class="card-title fw-bold">AI Rescue Plans</h4>
+                <p class="card-text text-muted">Rule-based emergency checklist generator mapping local landmarks, weather conditions, and shelter capacity.</p>
+            </div>
+        </div>
+        <!-- Feature 3 -->
+        <div class="col-md-3">
+            <div class="card h-100 border-0 shadow-sm p-4 text-center">
+                <div class="text-success mb-3">
+                    <i class="bi bi-people-fill fs-1"></i>
+                </div>
+                <h4 class="card-title fw-bold">Smart Dispatch</h4>
+                <p class="card-text text-muted">Haversine distance formulas to match nearest available volunteers based on matching skillsets.</p>
+            </div>
+        </div>
+        <!-- Feature 4 -->
+        <div class="col-md-3">
+            <div class="card h-100 border-0 shadow-sm p-4 text-center">
+                <div class="text-warning mb-3">
+                    <i class="bi bi-cloud-lightning-rain-fill fs-1"></i>
+                </div>
+                <h4 class="card-title fw-bold">Weather Alerts</h4>
+                <p class="card-text text-muted">OpenWeatherMap tracking that runs background forecast scans to trigger auto SMS alert notifications.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="od_skil_area">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="witr_section_title">
+                       <div class="witr_section_title_inner text-center text-white">
+                          <h3 class="text-white">Why Disaster Management?</h3>
+                          <div class="witr_bar_main">
+                             <div class="witr_bar_inner">
+                             </div>
+                          </div>     
+                          <p class="sa-mt-20"><b>India is one of the most disaster prone countries in the world, 23 out of 28 states are multi-disaster prone regions. Every year millions of Indians were affected by natural disasters. These disasters leave people traumatised by the death of family, friends and their lives devastated by their loss of livelihood. The impact is high and it has been increasing dramatically in the last few decades in terms of number of people affected and the length of time they are affected for. This trend is expected to keep rising in coming years. <br><br>To deal with disasters, there is an urgent need of local institution, which can play a pro-active role in disaster management. This resulted in the establishment of Rapid Response, a registered Indian charity dedicated to provide disaster response and preparedness activities across India.</b></p>                     
+                       </div>
+                    </div>
+                 </div>
+            </div>
+        </div>
+      </div>
+
+<div class="bg-dark text-white py-5">
+    <div class="container text-center">
+        <div class="row align-items-center justify-content-center">
+            <div class="col-md-8">
+                <h3 class="fw-bold mb-3">Ready to Make a Difference?</h3>
+                <p class="lead mb-4">Register as a Volunteer or NGO Admin to help save lives and manage rescue resources in your local area.</p>
+                <a href="{% url 'accounts:register' %}" class="btn btn-primary-custom btn-lg">Join the Network</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

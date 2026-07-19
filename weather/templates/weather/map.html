@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block title %}Weather Map - Relief-Care{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Left Column: Interactive Map -->
+    <div class="col-md-8 mb-4">
+        <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="fw-bold mb-0"><i class="bi bi-cloud-haze2-fill text-primary me-2"></i>Live Weather Overlay</h3>
+                <span class="text-muted small">Click anywhere on the map to query local weather forecasts.</span>
+            </div>
+            <div id="weather-analytics-map" class="map-container" style="height: 60vh;"></div>
+        </div>
+    </div>
+    
+    <!-- Right Column: Weather Stats details -->
+    <div class="col-md-4 mb-4">
+        <div class="card p-4 h-100" id="weather-panel">
+            <div id="weather-loading" class="text-center py-5 d-none">
+                <div class="spinner-border text-primary mb-3" role="status"></div>
+                <h5>Loading local weather...</h5>
+            </div>
+            
+            <div id="weather-default-msg" class="text-center py-5">
+                <i class="bi bi-geo-alt fs-1 text-primary mb-3"></i>
+                <h5>Select Location</h5>
+                <p class="text-muted small">Click any region on the coordinate map to overlay weather statistics, forecast metrics, and severe threshold check status logs.</p>
+                <button id="btn-home-weather" class="btn btn-outline-danger btn-sm mt-3"><i class="bi bi-house-door-fill me-1"></i>Check Home Weather</button>
+            </div>
+            
+            <div id="weather-details" class="d-none">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h4 class="fw-bold mb-0" id="weather-loc-desc">-</h4>
+                        <small class="text-muted" id="weather-coord-txt">Coords: (-, -)</small>
+                    </div>
+                    <img id="weather-icon-img" src="" style="width: 50px; height: 50px;" alt="Weather Icon">
+                </div>
+                
+                <div class="row g-2 mb-4">
+                    <div class="col-6">
+                        <div class="bg-light p-3 rounded text-center">
+                            <small class="text-muted">Temperature</small>
+                            <h3 class="fw-bold mb-0" id="weather-temp-txt">-°C</h3>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="bg-light p-3 rounded text-center">
+                            <small class="text-muted">Wind Speed</small>
+                            <h3 class="fw-bold mb-0" id="weather-wind-txt">- km/h</h3>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Danger Warning Flag -->
+                <div id="weather-alert-box" class="alert alert-danger d-none mb-4" role="alert">
+                    <h6 class="fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-2"></i>Severe Alert Warnings</h6>
+                    <ul class="mb-0 ps-3" id="weather-alerts-list"></ul>
+                </div>
+                
+                <!-- Forecast list -->
+                <h5 class="fw-bold border-bottom pb-2 mb-3">Upcoming 12-Hour Forecast</h5>
+                <div class="list-group list-group-flush" id="weather-forecast-list"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const map = initMap('weather-analytics-map', { lat: 19.0760, lng: 72.8777, zoom: 10 });
+        
+        let marker = null;
+        
+        async function checkWeather(lat, lng) {
+            // UI Toggle
+            document.getElementById('weather-default-msg').classList.add('d-none');
+            document.getElementById('weather-details').classList.add('d-none');
+            document.getElementById('weather-loading').classList.remove('d-none');
+            
+            // Marker updates
+            if (marker) {
+                marker.setLatLng([lat, lng]);
+            } else {
+                marker = L.marker([lat, lng]).addTo(map);
+            }
+            map.panTo([lat, lng]);
+            
+            try {
+                const data = await fetchAPI(`/weather/api/weather/?lat=${lat}&lng=${lng}`);
+                
+                document.getElementById('weather-loading').classList.add('d-none');
+                document.getElementById('weather-details').classList.remove('d-none');
+                
+                if (data && data.available) {
+                    // Update Text labels
+                    document.getElementById('weather-loc-desc').innerText = data.description.toUpperCase();
+                    document.getElementById('weather-coord-txt').innerText = `Coords: (${lat.toFixed(4)}, ${lng.toFixed(4)})${data.mocked ? ' [MOCKED]' : ''}`;
+                    document.getElementById('weather-temp-txt').innerText = `${data.temp}°C`;
+                    document.getElementById('weather-wind-txt').innerText = `${data.wind_speed} km/h`;
+                    document.getElementById('weather-icon-img').src = `https://openweathermap.org/img/wn/${data.icon}@2x.png`;
+                    
+                    // Danger warning box toggling
+                    const alertBox = document.getElementById('weather-alert-box');
+                    const alertList = document.getElementById('weather-alerts-list');
+                    alertList.innerHTML = '';
+                    
+                    if (data.has_danger) {
+                        alertBox.classList.remove('d-none');
+                        data.alerts.forEach(al => {
+                            const li = document.createElement('li');
+                            li.innerHTML = `<strong>${al.message}</strong>`;
+                            alertList.appendChild(li);
+                        });
+                    } else {
+                        alertBox.classList.add('d-none');
+                    }
+                    
+                    // Populate Forecast
+                    const forecastList = document.getElementById('weather-forecast-list');
+                    forecastList.innerHTML = '';
+                    
+                    data.forecast.forEach(item => {
+                        // Format dt label
+                        let timeLabel = item.dt;
+                        if (timeLabel.includes(' ')) {
+                            const parts = timeLabel.split(' ');
+                            if (parts.length > 1) timeLabel = parts[1].substring(0, 5); // get HH:MM
+                        }
+                        
+                        const div = document.createElement('div');
+                        div.className = 'list-group-item d-flex justify-content-between align-items-center px-0 py-2';
+                        div.innerHTML = `
+                            <div>
+                                <span class="fw-bold d-block">${timeLabel}</span>
+                                <small class="text-muted">${item.description}</small>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <img src="https://openweathermap.org/img/wn/${item.icon}.png" style="width: 32px; height: 32px;" class="me-2" alt="icon">
+                                <div class="text-end">
+                                    <span class="fw-bold d-block">${item.temp}°C</span>
+                                    <small class="text-primary"><i class="bi bi-droplet-fill me-1"></i>${item.rain_probability.toFixed(0)}%</small>
+                                </div>
+                            </div>
+                        `;
+                        forecastList.appendChild(div);
+                    });
+                    
+                } else {
+                    showToast("No weather metrics available for this coordinate range.", "warning");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Failed to fetch weather forecast details: " + err.message, "danger");
+                document.getElementById('weather-loading').classList.add('d-none');
+                document.getElementById('weather-default-msg').classList.remove('d-none');
+            }
+        }
+        
+        map.on('click', function(e) {
+            checkWeather(e.latlng.lat, e.latlng.lng);
+        });
+        
+        // Home weather button checking
+        const homeBtn = document.getElementById('btn-home-weather');
+        if (homeBtn) {
+            homeBtn.addEventListener('click', function() {
+                // If user has home coordinates set in backend profile context
+                const homeLat = parseFloat('{{ user.profile.home_latitude|default:"NaN" }}');
+                const homeLng = parseFloat('{{ user.profile.home_longitude|default:"NaN" }}');
+                
+                if (!isNaN(homeLat) && !isNaN(homeLng)) {
+                    checkWeather(homeLat, homeLng);
+                } else {
+                    showToast("Your home location coordinates are not set. Set them in Profile settings.", "warning");
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

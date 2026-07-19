@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+
+{% block title %}Volunteer Dashboard - Relief-Care{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Left Column: Status panel, location GPS, and update settings -->
+    <div class="col-md-4 mb-4">
+        <div class="card p-4 mb-4">
+            <h4 class="fw-bold mb-3"><i class="bi bi-person-badge text-danger me-2"></i>Volunteer Status</h4>
+            
+            <div class="d-flex justify-content-between align-items-center mb-3 bg-light p-3 rounded">
+                <span class="fw-bold">Available for Dispatch</span>
+                <div class="form-check form-switch fs-5">
+                    <input class="form-check-input" type="checkbox" role="switch" id="availability-toggle" {% if profile.is_available %}checked{% endif %}>
+                </div>
+            </div>
+            
+            <div class="mb-3 bg-light p-3 rounded">
+                <h6 class="fw-bold mb-2">GPS Tracking Location</h6>
+                <div class="row text-center mb-2">
+                    <div class="col">
+                        <small class="text-muted">Lat</small>
+                        <div id="gps-lat" class="fw-bold">{% if profile.current_latitude %}{{ profile.current_latitude|stringformat:".4f" }}{% else %}-{% endif %}</div>
+                    </div>
+                    <div class="col border-start">
+                        <small class="text-muted">Lng</small>
+                        <div id="gps-lng" class="fw-bold">{% if profile.current_longitude %}{{ profile.current_longitude|stringformat:".4f" }}{% else %}-{% endif %}</div>
+                    </div>
+                </div>
+                <button id="btn-gps-sync" class="btn btn-outline-danger btn-sm w-100"><i class="bi bi-geo-alt-fill me-1"></i>Sync Coordinates GPS</button>
+                <div class="form-text text-center mt-1"><small>Tracking updates locations for nearest match algorithms.</small></div>
+            </div>
+            
+            <div class="mb-1">
+                <strong>Current Skills:</strong>
+                <div class="mt-1">
+                    {% for skill in profile.skills %}
+                        <span class="badge bg-success me-1 mb-1">{{ skill|capfirst }}</span>
+                    {% empty %}
+                        <span class="text-muted small">No skill tags set.</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="card p-4">
+            <h4 class="fw-bold mb-3"><i class="bi bi-gear-fill text-danger me-2"></i>Update profile details</h4>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="id_organization" class="form-label fw-bold">Organization</label>
+                    {{ form.organization }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Emergency Skills</label>
+                    <div class="ps-1">
+                        {% for checkbox in form.skills %}
+                            <div class="form-check mb-1">
+                                {{ checkbox.tag }}
+                                <label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary-custom w-100 fw-bold">Save Settings</button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Right Column: Assigned Emergencies & Open Incidents -->
+    <div class="col-md-8 mb-4">
+        <!-- Section: Active assignments -->
+        <div class="card p-4 mb-4 border-start border-4 border-danger">
+            <h4 class="fw-bold mb-3 text-danger"><i class="bi bi-shield-fill-exclamation me-2"></i>My Active Assignments</h4>
+            <div class="row g-3">
+                {% for inc in assigned_incidents %}
+                <div class="col-md-6">
+                    <div class="card bg-light border-0 h-100 p-3 mb-0">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge badge-status-{{ inc.status }}">{{ inc.get_status_display }}</span>
+                            <span class="text-muted small">{{ inc.created_at|date:"M d, H:i" }}</span>
+                        </div>
+                        <h6 class="fw-bold text-dark">{{ inc.get_category_display }} Incident</h6>
+                        <p class="text-muted small flex-grow-1 mb-2">{{ inc.description|truncatewords:15 }}</p>
+                        <div class="small text-muted mb-2">
+                            <i class="bi bi-geo-alt me-1"></i>{{ inc.address|truncatewords:5 }}
+                        </div>
+                        <a href="{% url 'incidents:detail' inc.pk %}" class="btn btn-primary-custom btn-sm fw-bold w-100">Coordinate Rescue</a>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12 text-center py-4 text-muted">
+                    <i class="bi bi-check-circle-fill text-success fs-1 mb-2"></i>
+                    <h6>No active assignments! Check the open queue below to volunteer.</h6>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Section: Open incidents Queue -->
+        <div class="card p-4">
+            <h4 class="fw-bold mb-3"><i class="bi bi-hourglass-split text-warning me-2"></i>Open Incidents Queue</h4>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th>Priority</th>
+                            <th>People Affected</th>
+                            <th>Distance</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in incidents_with_distance %}
+                        <tr>
+                            <td>
+                                <strong>{{ item.incident.get_category_display }}</strong>
+                            </td>
+                            <td><span class="small text-muted">{{ item.incident.description|truncatewords:8 }}</span></td>
+                            <td>
+                                <span class="badge {% if item.incident.priority_level == 'high' %}badge-priority-high{% elif item.incident.priority_level == 'medium' %}badge-priority-medium{% else %}badge-priority-low{% endif %}">
+                                    {{ item.incident.priority_score }}
+                                </span>
+                            </td>
+                            <td>{{ item.incident.people_affected }}</td>
+                            <td>
+                                {% if item.distance %}
+                                    <span class="fw-bold text-primary">{{ item.distance }} km</span>
+                                {% else %}
+                                    <span class="text-muted small">GPS Sync Req</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group">
+                                    <a href="{% url 'incidents:detail' item.incident.pk %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-eye"></i></a>
+                                    <form action="{% url 'volunteers:accept' item.incident.pk %}" method="post" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-danger btn-sm fw-bold" {% if not user.profile.is_verified %}disabled{% endif %}>Accept</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">No open incidents in queue!</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Toggle Availability
+        const toggle = document.getElementById('availability-toggle');
+        if (toggle) {
+            toggle.addEventListener('change', async function() {
+                try {
+                    const res = await fetchAPI('/volunteers/toggle-availability/', {
+                        method: 'POST',
+                        body: JSON.stringify({})
+                    });
+                    if (res && res.status === 'success') {
+                        showToast(res.message, "success");
+                    }
+                } catch(err) {
+                    console.error(err);
+                    showToast("Failed to toggle availability status.", "danger");
+                }
+            });
+        }
+        
+        // GPS location tracking helper
+        const gpsButton = document.getElementById('btn-gps-sync');
+        if (gpsButton) {
+            gpsButton.addEventListener('click', async function(e) {
+                e.preventDefault();
+                gpsButton.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Syncing GPS...';
+                
+                try {
+                    const coords = await getUserLocation();
+                    
+                    const res = await fetchAPI('/volunteers/update-location/', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            latitude: coords.lat,
+                            longitude: coords.lng
+                        })
+                    });
+                    
+                    if (res && res.status === 'success') {
+                        document.getElementById('gps-lat').innerText = coords.lat.toFixed(4);
+                        document.getElementById('gps-lng').innerText = coords.lng.toFixed(4);
+                        showToast("Coordinates synchronized successfully!", "success");
+                        
+                        // Reload dashboard page to calculate distances properly after a small delay
+                        setTimeout(() => { window.location.reload(); }, 1500);
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showToast("Failed to retrieve GPS location: " + err.message, "danger");
+                } finally {
+                    gpsButton.innerHTML = '<i class="bi bi-geo-alt-fill me-1"></i>Sync Coordinates GPS';
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
